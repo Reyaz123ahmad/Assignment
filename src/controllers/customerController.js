@@ -17,7 +17,8 @@ export const addCustomer = async (req, res) => {
     }
 
     const scheduledTime = new Date();
-    scheduledTime.setHours(scheduledTime.getHours() + 2);
+    //scheduledTime.setHours(scheduledTime.getHours() + 2);
+    scheduledTime.setMinutes(scheduledTime.getMinutes() + 2); // 2 minute baad, testing ke liye
 
     const { data: customer, error } = await supabaseAdmin
       .from('customers')
