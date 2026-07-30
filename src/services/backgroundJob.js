@@ -1,10 +1,8 @@
 
 
 
-
-
 // import cron from 'node-cron';
-// import { supabase } from '../config/supabase.js';
+// import { supabaseAdmin } from '../config/supabase.js';
 // import { formatWhatsAppMessage } from '../utils/helpers.js';
 
 // const sendWhatsAppMessage = async (customer, business) => {
@@ -54,7 +52,7 @@
 //   try {
 //     console.log(`[${new Date().toISOString()}] 🔄 Running background job...`);
 
-//     const { data: customers, error } = await supabase
+//     const { data: customers, error } = await supabaseAdmin
 //       .from('customers')
 //       .select(`
 //         *,
@@ -79,13 +77,12 @@
 
 //     console.log(`Found ${customers.length} pending customers`);
 
-//     // Process each customer - Continue on failure
 //     for (const customer of customers) {
 //       try {
 //         const sent = await sendWhatsAppMessage(customer, customer.businesses);
 
 //         if (sent) {
-//           await supabase
+//           await supabaseAdmin
 //             .from('customers')
 //             .update({ 
 //               status: 'sent', 
@@ -98,7 +95,6 @@
 //           console.log(`❌ Failed to send message to ${customer.name}`);
 //         }
 //       } catch (error) {
-//         // Continue with next customer - CRITICAL REQUIREMENT
 //         console.error(`Error processing customer ${customer.id}:`, error);
 //         continue;
 //       }
@@ -111,14 +107,16 @@
 // };
 
 // export const startBackgroundJob = () => {
-//   // Run every 5 minutes
 //   cron.schedule('*/5 * * * *', processPendingCustomers);
-  
 //   console.log('🔄 Background job scheduled (every 5 minutes)');
-  
-//   // Run immediately on startup
 //   setTimeout(processPendingCustomers, 5000);
 // };
+
+
+
+
+
+
 
 
 
@@ -134,7 +132,13 @@ const sendWhatsAppMessage = async (customer, business) => {
       business.id
     );
 
-    if (process.env.WATI_API_URL && process.env.WATI_API_KEY) {
+    // Check if real WATI credentials are configured (not placeholder)
+    const hasWatiCredentials =
+      process.env.WATI_API_URL &&
+      process.env.WATI_API_KEY &&
+      process.env.WATI_API_KEY !== 'your_wati_api_key';
+
+    if (hasWatiCredentials) {
       const response = await fetch(`${process.env.WATI_API_URL}/send`, {
         method: 'POST',
         headers: {
@@ -198,6 +202,7 @@ const processPendingCustomers = async () => {
 
     console.log(`Found ${customers.length} pending customers`);
 
+    // Process each customer - Continue on failure
     for (const customer of customers) {
       try {
         const sent = await sendWhatsAppMessage(customer, customer.businesses);
@@ -205,17 +210,18 @@ const processPendingCustomers = async () => {
         if (sent) {
           await supabaseAdmin
             .from('customers')
-            .update({ 
-              status: 'sent', 
-              sent_at: new Date().toISOString() 
+            .update({
+              status: 'sent',
+              sent_at: new Date().toISOString()
             })
             .eq('id', customer.id);
-          
+
           console.log(`✅ Sent message to ${customer.name} (${customer.whatsapp_number})`);
         } else {
           console.log(`❌ Failed to send message to ${customer.name}`);
         }
       } catch (error) {
+        // Continue with next customer - CRITICAL REQUIREMENT
         console.error(`Error processing customer ${customer.id}:`, error);
         continue;
       }
@@ -228,7 +234,11 @@ const processPendingCustomers = async () => {
 };
 
 export const startBackgroundJob = () => {
+  // Run every 5 minutes
   cron.schedule('*/5 * * * *', processPendingCustomers);
+
   console.log('🔄 Background job scheduled (every 5 minutes)');
+
+  // Run immediately on startup
   setTimeout(processPendingCustomers, 5000);
 };
