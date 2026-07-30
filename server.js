@@ -30,7 +30,22 @@ app.get('/health', (req, res) => {
 app.use('/api', businessRoutes);
 app.use('/api', customerRoutes);
 app.use('/api', statsRoutes);
+app.use('/', (req, res) => {
+  console.log("This is Home Route");
+  res.status(200).json({
+    message: 'Welcome to ReputeAI API',
+    status: 'OK',
+    endpoints: {
+      register: '/api/business/register',
+      login: '/api/business/login',
+      addCustomer: '/api/customer',
+      getCustomers: '/api/customers',
+      cancelCustomer: '/api/customer/:id/cancel',
+      getStats: '/api/stats'
 
+    }
+  });
+});
 // Error handling
 app.use(notFound);
 app.use(errorHandler);
